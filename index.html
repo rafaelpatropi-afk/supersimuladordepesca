@@ -22,7 +22,7 @@
     <div id="painel">
         <div>Nível: <span id="txtNivel" style="color: #3498db;">1</span> (<span id="txtXP">0</span>/<span id="txtMaxXP">50</span> XP)</div>
         <div>Ouro: <span id="txtOuro" style="color: #f1c40f;">0</span> 💰</div>
-        <div>Dia: <span id="txtDia" style="color: #2ecc71;">1</span></div>
+        <div style="display: none;">Dia: <span id="txtDia" style="color: #2ecc71;">1</span></div>
     </div>
     
     <canvas id="gameCanvas" width="1024" height="768"></canvas>
@@ -45,6 +45,16 @@
         <button onclick="fecharMenuDiario()" style="position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; border: none; border-radius: 50%; background: #e74c3c; color: #fff; font-weight: bold; cursor: pointer;">X</button>
         <h3 style="margin-top: 0; color: #ef5777; border-bottom: 2px solid #485460; padding-bottom: 10px;">📖 Diário do Pescador</h3>
         <p style="font-size: 16px; font-weight: bold; margin-bottom: 20px;">Total de Peixes: <span id="txtTotalGeralPeixes" style="color: #05c46b;">0</span></p>
+        <div style="margin-bottom: 18px; background: rgba(239, 87, 119, 0.08); border: 1px solid #485460; border-radius: 8px; padding: 12px; text-align: left;">
+            <div style="font-size: 13px; font-weight: bold; color: #ef5777; margin-bottom: 8px;">🏆 Troféus</div>
+            <div id="trofeu_RobaloGigante" style="font-size: 13px; color: #95a5a6;">🔒 Robalo Gigante: pesque um Robalo acima de 25 kg</div>
+            <div id="trofeu_10Peixes" style="font-size: 13px; color: #95a5a6; margin-top: 4px;">🔒 Pescador Iniciante: capture 10 peixes</div>
+            <div id="trofeu_50Peixes" style="font-size: 13px; color: #95a5a6; margin-top: 4px;">🔒 Pescador Experiente: capture 50 peixes</div>
+            <div id="trofeu_100Peixes" style="font-size: 13px; color: #95a5a6; margin-top: 4px;">🔒 Mestre da Pesca: capture 100 peixes</div>
+            <div id="trofeu_ArraiaGigante" style="font-size: 13px; color: #95a5a6; margin-top: 4px;">🔒 Arraia Lendária: capture uma Arraia de 50 kg</div>
+            <div id="trofeu_Dia10" style="font-size: 13px; color: #95a5a6; margin-top: 4px;">🔒 Sobrevivente: chegue ao dia 10</div>
+            <div id="trofeu_Dia100" style="font-size: 13px; color: #95a5a6; margin-top: 4px;">🔒 Lenda da Ilha: chegue ao dia 100</div>
+        </div>
         <div style="display: flex; flex-direction: column; gap: 10px; text-align: left; font-size: 14px;">
             <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed #485460; padding-bottom: 4px;"><span>🐟 Parati:</span> <span>Qtd: <span id="diario_Parati" style="font-weight: bold; color: #d1d8e0;">0</span> | Recorde: <span id="recorde_Parati" style="font-weight: bold; color: #fff;">0.0</span> kg</span></div>
             <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed #485460; padding-bottom: 4px;"><span>🐟 Papaterra:</span> <span>Qtd: <span id="diario_Papaterra" style="font-weight: bold; color: #f7b731;">0</span> | Recorde: <span id="recorde_Papaterra" style="font-weight: bold; color: #fff;">0.0</span> kg</span></div>

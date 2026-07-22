@@ -34,25 +34,34 @@ const INVENTARIO_UI = {
     gap: 8,
     total: 10
 };
+const HUD_TOPO_GAP = 10;
+const HUD_TOPO_Y = 18;
+
+const RELOGIO_UI = {
+    largura: 250,
+    altura: 56,
+    x: canvas.width - 250 - 20,
+    y: HUD_TOPO_Y
+};
 
 const DIARIO_UI = {
-    x: canvas.width - 236,
-    y: 18,
+    x: RELOGIO_UI.x - HUD_TOPO_GAP - 52,
+    y: HUD_TOPO_Y,
+    largura: 52,
+    altura: 52
+};
+
+const EQUIP_UI = {
+    x: DIARIO_UI.x - HUD_TOPO_GAP - 52,
+    y: HUD_TOPO_Y,
     largura: 52,
     altura: 52
 };
 
 const ISCA_UI = {
-    x: canvas.width - 420,
-    y: 18,
+    x: EQUIP_UI.x - HUD_TOPO_GAP - 112,
+    y: HUD_TOPO_Y,
     largura: 112,
-    altura: 52
-};
-
-const EQUIP_UI = {
-    x: canvas.width - 298,
-    y: 18,
-    largura: 52,
     altura: 52
 };
 
@@ -76,6 +85,17 @@ const npcJorge = {
     size: 28,
     color: "#9b59b6" // Roxo
 };
+
+const coqueiros = [
+    { x: 1710, y: 540, cocosDisponiveis: 3, maxCocos: 3, tempoRespawn: 20000, proximoRespawn: 0 },
+    { x: 1960, y: 690, cocosDisponiveis: 2, maxCocos: 2, tempoRespawn: 18000, proximoRespawn: 0 },
+    { x: 2330, y: 610, cocosDisponiveis: 3, maxCocos: 3, tempoRespawn: 22000, proximoRespawn: 0 },
+    { x: 2620, y: 930, cocosDisponiveis: 2, maxCocos: 2, tempoRespawn: 25000, proximoRespawn: 0 }
+];
+
+const QUANTIDADE_GRAVETOS_CAMPFIRE = 5;
+const MAX_GRAVETOS_NO_CHAO = 18;
+const TEMPO_RESPAWN_GRAVETO = 15000;
 
 // Tabela de preços de venda para cada uma das 8 espécies
 const PRECOS_PEIXES = {
@@ -123,6 +143,8 @@ const vara = {
 
 let peixesNoMar = [];
 let fogueiras = [];
+let gravetosNoChao = [];
+let proximoRespawnGraveto = 0;
 let itensInventario = Array(10).fill(null);
 itensInventario[0] = { tipo: "ferramenta", nome: "Pá", icone: "🥄", quantidade: 1 };
 const maxInventario = 10;
@@ -164,10 +186,84 @@ let estatisticasPesca = {
     Parati: 0, Papaterra: 0, Corvina: 0, Robalo: 0, Baiacu: 0, Arraia: 0, Pampo: 0, Espada: 0, totalGeral: 0,
     recordes: { Parati: 0, Papaterra: 0, Corvina: 0, Robalo: 0, Baiacu: 0, Arraia: 0, Pampo: 0, Espada: 0 }
 };
+
+let trofeus = {
+    robaloGigante: false,
+    pescador10: false,
+    pescador50: false,
+    pescador100: false,
+    arraiaGigante: false,
+    dia10: false,
+    dia100: false
+};
 // =========================================================================
 // 6. FUNÇÕES DO INVENTÁRIO E INTERFACES VISUAIS
 // =========================================================================
 function atualizarInterfaceInventario() {
+}
+
+function atualizarTrofeusUI() {
+    const configuracoesTrofeus = [
+        { id: "trofeu_RobaloGigante", ativo: trofeus.robaloGigante, desbloqueado: "🏆 Robalo Gigante conquistado", bloqueado: "🔒 Robalo Gigante: pesque um Robalo acima de 25 kg" },
+        { id: "trofeu_10Peixes", ativo: trofeus.pescador10, desbloqueado: "🏆 Pescador Iniciante conquistado", bloqueado: "🔒 Pescador Iniciante: capture 10 peixes" },
+        { id: "trofeu_50Peixes", ativo: trofeus.pescador50, desbloqueado: "🏆 Pescador Experiente conquistado", bloqueado: "🔒 Pescador Experiente: capture 50 peixes" },
+        { id: "trofeu_100Peixes", ativo: trofeus.pescador100, desbloqueado: "🏆 Mestre da Pesca conquistado", bloqueado: "🔒 Mestre da Pesca: capture 100 peixes" },
+        { id: "trofeu_ArraiaGigante", ativo: trofeus.arraiaGigante, desbloqueado: "🏆 Arraia Lendária conquistada", bloqueado: "🔒 Arraia Lendária: capture uma Arraia de 50 kg" },
+        { id: "trofeu_Dia10", ativo: trofeus.dia10, desbloqueado: "🏆 Sobrevivente conquistado", bloqueado: "🔒 Sobrevivente: chegue ao dia 10" },
+        { id: "trofeu_Dia100", ativo: trofeus.dia100, desbloqueado: "🏆 Lenda da Ilha conquistada", bloqueado: "🔒 Lenda da Ilha: chegue ao dia 100" }
+    ];
+
+    configuracoesTrofeus.forEach((trofeu) => {
+        const elemento = document.getElementById(trofeu.id);
+        if (!elemento) return;
+        elemento.innerText = trofeu.ativo ? trofeu.desbloqueado : trofeu.bloqueado;
+        elemento.style.color = trofeu.ativo ? "#f1c40f" : "#95a5a6";
+    });
+}
+
+function verificarTrofeus(nomeDoPeixe, pesoSorteado) {
+    let mensagensTrofeu = [];
+    if (!trofeus.robaloGigante && nomeDoPeixe === "Robalo" && pesoSorteado > 25) {
+        trofeus.robaloGigante = true;
+        mensagensTrofeu.push("🏆 TROFEU DESBLOQUEADO: Robalo Gigante!");
+    }
+
+    if (!trofeus.arraiaGigante && nomeDoPeixe === "Arraia" && pesoSorteado >= 50) {
+        trofeus.arraiaGigante = true;
+        mensagensTrofeu.push("🏆 TROFEU DESBLOQUEADO: Arraia Lendária!");
+    }
+
+    if (!trofeus.pescador10 && estatisticasPesca.totalGeral >= 10) {
+        trofeus.pescador10 = true;
+        mensagensTrofeu.push("🏆 TROFEU DESBLOQUEADO: Pescador Iniciante!");
+    }
+
+    if (!trofeus.pescador50 && estatisticasPesca.totalGeral >= 50) {
+        trofeus.pescador50 = true;
+        mensagensTrofeu.push("🏆 TROFEU DESBLOQUEADO: Pescador Experiente!");
+    }
+
+    if (!trofeus.pescador100 && estatisticasPesca.totalGeral >= 100) {
+        trofeus.pescador100 = true;
+        mensagensTrofeu.push("🏆 TROFEU DESBLOQUEADO: Mestre da Pesca!");
+    }
+
+    atualizarTrofeusUI();
+    return mensagensTrofeu;
+}
+
+function verificarTrofeusDeDia() {
+    let mensagensTrofeu = [];
+    if (!trofeus.dia10 && diaAtual >= 10) {
+        trofeus.dia10 = true;
+        mensagensTrofeu.push("🏆 TROFEU DESBLOQUEADO: Sobrevivente!");
+    }
+    if (!trofeus.dia100 && diaAtual >= 100) {
+        trofeus.dia100 = true;
+        mensagensTrofeu.push("🏆 TROFEU DESBLOQUEADO: Lenda da Ilha!");
+    }
+    atualizarTrofeusUI();
+    return mensagensTrofeu;
 }
 
 function definirPausaJogo(devePausar) {
@@ -267,8 +363,129 @@ function clicarNoSlot(indice) {
             if (item.quantidade <= 0) itensInventario[indice] = null; // Se zerou a pilha, limpa o slot
             itemSelecionado = null;
         } else { alert("Você não está com fome!"); }
+    } else if (item.tipo === "bebida") {
+        if (fome < 100) {
+            fome = Math.min(100, fome + 18);
+            item.quantidade--;
+            if (item.quantidade <= 0) itensInventario[indice] = null;
+            itemSelecionado = null;
+        } else { alert("Você já está bem alimentado para beber um coco agora."); }
+    } else if (item.tipo === "material") {
+        itemSelecionado = itemSelecionado === item ? null : item;
     }
     atualizarInterfaceInventario();
+}
+
+function criarGravetoAleatorio() {
+    return {
+        x: divisaMar + 80 + Math.random() * (LARGURA_MUNDO - divisaMar - 160),
+        y: 80 + Math.random() * (ALTURA_MUNDO - 160),
+        tamanho: 18
+    };
+}
+
+function inicializarGravetos() {
+    gravetosNoChao = [];
+    for (let i = 0; i < MAX_GRAVETOS_NO_CHAO; i++) {
+        gravetosNoChao.push(criarGravetoAleatorio());
+    }
+}
+
+function contarItemNoInventario(nomeItem) {
+    let quantidade = 0;
+    for (let i = 1; i < maxInventario; i++) {
+        if (itensInventario[i] && itensInventario[i].nome === nomeItem) {
+            quantidade += itensInventario[i].quantidade;
+        }
+    }
+    return quantidade;
+}
+
+function removerItensDoInventario(nomeItem, quantidadeNecessaria) {
+    let restante = quantidadeNecessaria;
+    for (let i = 1; i < maxInventario && restante > 0; i++) {
+        const item = itensInventario[i];
+        if (!item || item.nome !== nomeItem) continue;
+        const quantidadeRemovida = Math.min(item.quantidade, restante);
+        item.quantidade -= quantidadeRemovida;
+        restante -= quantidadeRemovida;
+        if (item.quantidade <= 0) itensInventario[i] = null;
+    }
+    atualizarInterfaceInventario();
+    return restante === 0;
+}
+
+function tentarColetarGraveto(mouseX, mouseY) {
+    for (let i = 0; i < gravetosNoChao.length; i++) {
+        const graveto = gravetosNoChao[i];
+        const centroX = graveto.x + graveto.tamanho / 2;
+        const centroY = graveto.y + graveto.tamanho / 2;
+        const distanciaClique = Math.sqrt((mouseX - centroX) ** 2 + (mouseY - centroY) ** 2);
+        const distanciaJogador = Math.sqrt(((player.x + player.size / 2) - centroX) ** 2 + ((player.y + player.size / 2) - centroY) ** 2);
+
+        if (distanciaClique <= 26) {
+            if (distanciaJogador > 75) {
+                alert("Chegue mais perto para pegar o graveto.");
+                return true;
+            }
+            const conseguiuAdicionar = adicionarItemAoInventario("material", "Graveto", "🪵");
+            if (!conseguiuAdicionar) {
+                alert("Seu inventário está cheio!");
+                return true;
+            }
+            gravetosNoChao.splice(i, 1);
+            if (gravetosNoChao.length < MAX_GRAVETOS_NO_CHAO && proximoRespawnGraveto === 0) {
+                proximoRespawnGraveto = Date.now() + TEMPO_RESPAWN_GRAVETO;
+            }
+            alert("Você pegou um graveto.");
+            return true;
+        }
+    }
+    return false;
+}
+
+function tentarColetarCoco(mouseX, mouseY) {
+    for (let i = 0; i < coqueiros.length; i++) {
+        const coqueiro = coqueiros[i];
+        const troncoX = coqueiro.x + 14;
+        const troncoY = coqueiro.y + 40;
+        const distanciaClique = Math.sqrt((mouseX - troncoX) ** 2 + (mouseY - troncoY) ** 2);
+        const distanciaJogador = Math.sqrt((player.x - troncoX) ** 2 + (player.y - troncoY) ** 2);
+
+        if (distanciaClique <= 48) {
+            if (distanciaJogador > 95) {
+                alert("Chegue mais perto do coqueiro para pegar o coco.");
+                return true;
+            }
+            if (coqueiro.cocosDisponiveis <= 0) {
+                alert("Esse coqueiro está sem cocos no momento.");
+                return true;
+            }
+            const conseguiuAdicionar = adicionarItemAoInventario("bebida", "Coco", "🥥");
+            if (!conseguiuAdicionar) {
+                alert("Seu inventário está cheio!");
+                return true;
+            }
+            coqueiro.cocosDisponiveis--;
+            if (coqueiro.cocosDisponiveis < coqueiro.maxCocos && coqueiro.proximoRespawn === 0) {
+                coqueiro.proximoRespawn = Date.now() + coqueiro.tempoRespawn;
+            }
+            alert("Você pegou um coco fresco!");
+            return true;
+        }
+    }
+    return false;
+}
+
+function jogadorPertoDeCoqueiro() {
+    for (let i = 0; i < coqueiros.length; i++) {
+        const coqueiro = coqueiros[i];
+        const troncoX = coqueiro.x + 16;
+        const troncoY = coqueiro.y + 42;
+        const distanciaJogador = Math.sqrt((player.x - troncoX) ** 2 + (player.y - troncoY) ** 2);
+        if (distanciaJogador <= 95) return coqueiro;
+    }
+    return null;
 }
 
 function selecionarIscaDoMenu(indice) {
@@ -311,7 +528,18 @@ window.addEventListener("keydown", (e) => {
     keys[tecla] = true;
 
     if (tecla === 'f' && !gameOver && !modoBriga && player.x >= divisaMar) {
-        fogueiras.push({ x: player.x, y: player.y, tamanho: 30, tempoApagar: Date.now() + 60000 });
+        const gravetosDisponiveis = contarItemNoInventario("Graveto");
+        if (gravetosDisponiveis < QUANTIDADE_GRAVETOS_CAMPFIRE) {
+            alert(`Você precisa de ${QUANTIDADE_GRAVETOS_CAMPFIRE} gravetos para montar uma fogueira.`);
+            return;
+        }
+        if (fogueiras.some(f => f.diaCriado === diaAtual)) {
+            alert("Você já montou uma fogueira hoje.");
+            return;
+        }
+        removerItensDoInventario("Graveto", QUANTIDADE_GRAVETOS_CAMPFIRE);
+        fogueiras.push({ x: player.x, y: player.y, tamanho: 30, diaCriado: diaAtual, expiraNoDia: diaAtual + 1 });
+        alert("Fogueira montada. Ela vai durar até o fim do dia.");
     }
 });
 
@@ -366,6 +594,9 @@ window.addEventListener("mousedown", (e) => {
 
     const mouseX = mouseTelaX + camera.x;
     const mouseY = mouseTelaY + camera.y;
+
+    if (tentarColetarCoco(mouseX, mouseY)) return;
+    if (tentarColetarGraveto(mouseX, mouseY)) return;
 
     if (modoBriga && peixeAtualNaLinha) {
         let multiplicadorCansaco = 0.1 + (barraVitalidadePeixe / 100) * 0.9;
@@ -511,7 +742,10 @@ function update() {
 
     if (obterTempoDecorridoDia() >= duracaoDiaMilissegundos) {
         diaAtual++; txtDia.innerText = diaAtual; tempoInicioDia = Date.now(); tempoPausadoAcumulado = 0;
-        alert(`Começou o Dia ${diaAtual}!`);
+        const mensagensTrofeuDia = verificarTrofeusDeDia();
+        let mensagemNovoDia = `Começou o Dia ${diaAtual}!`;
+        if (mensagensTrofeuDia.length > 0) mensagemNovoDia += `\n${mensagensTrofeuDia.join("\n")}`;
+        alert(mensagemNovoDia);
     }
 
     let segundosPassados = obterTempoDecorridoDia() / 1000;
@@ -520,7 +754,21 @@ function update() {
     else if (segundosPassados < 100) opacidadeNoite = 0.65;
     else opacidadeNoite = 0.65 - (((segundosPassados - 100) / 20) * 0.65);
 
-    for (let i = fogueiras.length - 1; i >= 0; i--) { if (Date.now() > fogueiras[i].tempoApagar) fogueiras.splice(i, 1); }
+    for (let i = fogueiras.length - 1; i >= 0; i--) {
+        if (diaAtual >= fogueiras[i].expiraNoDia) fogueiras.splice(i, 1);
+    }
+
+    if (gravetosNoChao.length < MAX_GRAVETOS_NO_CHAO && proximoRespawnGraveto !== 0 && Date.now() >= proximoRespawnGraveto) {
+        gravetosNoChao.push(criarGravetoAleatorio());
+        proximoRespawnGraveto = gravetosNoChao.length < MAX_GRAVETOS_NO_CHAO ? Date.now() + TEMPO_RESPAWN_GRAVETO : 0;
+    }
+
+    coqueiros.forEach((coqueiro) => {
+        if (coqueiro.cocosDisponiveis < coqueiro.maxCocos && coqueiro.proximoRespawn !== 0 && Date.now() >= coqueiro.proximoRespawn) {
+            coqueiro.cocosDisponiveis++;
+            coqueiro.proximoRespawn = coqueiro.cocosDisponiveis < coqueiro.maxCocos ? Date.now() + coqueiro.tempoRespawn : 0;
+        }
+    });
 
     let taxaFomeBase = 0.01;
     if (opacidadeNoite > 0.3) {
@@ -579,6 +827,8 @@ if (barraCaptura >= 100) {
                 estatisticasPesca.recordes[nomeDoPeixe] = pesoSorteado; msg += ` \n✨ RECORDE! ✨`;
                 document.getElementById(`recorde_${nomeDoPeixe}`).innerText = pesoSorteado.toFixed(1);
             }
+            const mensagensTrofeu = verificarTrofeus(nomeDoPeixe, pesoSorteado);
+            if (mensagensTrofeu.length > 0) msg += `\n${mensagensTrofeu.join("\n")}`;
             alert(msg);
             document.getElementById(`diario_${nomeDoPeixe}`).innerText = estatisticasPesca[nomeDoPeixe];
             txtTotalGeralPeixes.innerText = estatisticasPesca.totalGeral;
@@ -667,12 +917,82 @@ function draw() {
         ctx.restore();
     });
 
+    gravetosNoChao.forEach((graveto) => {
+        ctx.save();
+        ctx.translate(graveto.x, graveto.y);
+        ctx.strokeStyle = "#8d5a2b";
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(3, 15);
+        ctx.lineTo(14, 5);
+        ctx.moveTo(7, 16);
+        ctx.lineTo(16, 9);
+        ctx.stroke();
+        ctx.strokeStyle = "#b57a3f";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(8, 12);
+        ctx.lineTo(10, 10);
+        ctx.moveTo(11, 9);
+        ctx.lineTo(13, 7);
+        ctx.stroke();
+        ctx.restore();
+    });
+
     fogueiras.forEach(f => {
         ctx.fillStyle = "rgba(255, 159, 67, 0.15)"; 
         ctx.beginPath(); ctx.arc(f.x + f.tamanho/2, f.y + f.tamanho/2, 90, 0, Math.PI * 2); ctx.fill();
         let pulsoChama = Math.sin(Date.now() / 100) * 2;
         if (imgFogo.complete && imgFogo.naturalWidth !== 0) ctx.drawImage(imgFogo, f.x - (pulsoChama / 2), f.y - (pulsoChama / 2), f.tamanho + pulsoChama, f.tamanho + pulsoChama);
         else { ctx.fillStyle = "#ff9f43"; ctx.beginPath(); ctx.arc(f.x + f.tamanho/2, f.y + f.tamanho/2, f.tamanho/2 + pulsoChama, 0, Math.PI * 2); ctx.fill(); }
+    });
+
+    coqueiros.forEach((coqueiro) => {
+        const troncoX = coqueiro.x + 14;
+        const troncoY = coqueiro.y + 22;
+
+        ctx.strokeStyle = "#7a4b20";
+        ctx.lineWidth = 14;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(troncoX + 2, troncoY + 46);
+        ctx.lineTo(troncoX, troncoY + 4);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#9c6430";
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 4; i++) {
+            ctx.beginPath();
+            ctx.moveTo(troncoX - 4, troncoY + 12 + i * 9);
+            ctx.lineTo(troncoX + 6, troncoY + 10 + i * 9);
+            ctx.stroke();
+        }
+
+        const folhas = [
+            { ex: -26, ey: 2 },
+            { ex: -10, ey: -12 },
+            { ex: 14, ey: -14 },
+            { ex: 30, ey: 0 },
+            { ex: -18, ey: 18 },
+            { ex: 20, ey: 18 }
+        ];
+
+        folhas.forEach((folha, indice) => {
+            ctx.strokeStyle = indice % 2 === 0 ? "#2e8b57" : "#27ae60";
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(troncoX, troncoY + 2);
+            ctx.quadraticCurveTo(troncoX + folha.ex * 0.35, troncoY + folha.ey * 0.2, troncoX + folha.ex, troncoY + folha.ey);
+            ctx.stroke();
+        });
+
+        for (let i = 0; i < coqueiro.cocosDisponiveis; i++) {
+            ctx.fillStyle = "#6d4c41";
+            ctx.beginPath();
+            ctx.arc(troncoX - 8 + (i * 8), troncoY + 10, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
     });
     // Desenha o círculo de interação ao redor do NPC Seu Jorge
     ctx.fillStyle = "rgba(155, 89, 182, 0.1)";
@@ -709,10 +1029,45 @@ function draw() {
         }
     }
 
-    if (opacidadeNoite > 0) { ctx.fillStyle = `rgba(10, 20, 40, ${opacidadeNoite})`; ctx.fillRect(0, 0, LARGURA_MUNDO, ALTURA_MUNDO); }
+    if (opacidadeNoite > 0) {
+        ctx.fillStyle = `rgba(10, 20, 40, ${opacidadeNoite})`;
+        ctx.fillRect(0, 0, LARGURA_MUNDO, ALTURA_MUNDO);
+
+        fogueiras.forEach((f) => {
+            const centroX = f.x + f.tamanho / 2;
+            const centroY = f.y + f.tamanho / 2;
+            const gradienteLuz = ctx.createRadialGradient(centroX, centroY, 12, centroX, centroY, 120);
+            gradienteLuz.addColorStop(0, "rgba(255, 214, 102, 0.42)");
+            gradienteLuz.addColorStop(0.35, "rgba(255, 180, 90, 0.24)");
+            gradienteLuz.addColorStop(1, "rgba(255, 180, 90, 0)");
+            ctx.fillStyle = gradienteLuz;
+            ctx.beginPath();
+            ctx.arc(centroX, centroY, 120, 0, Math.PI * 2);
+            ctx.fill();
+
+            let pulsoChama = Math.sin(Date.now() / 100) * 2;
+            if (imgFogo.complete && imgFogo.naturalWidth !== 0) {
+                ctx.drawImage(imgFogo, f.x - (pulsoChama / 2), f.y - (pulsoChama / 2), f.tamanho + pulsoChama, f.tamanho + pulsoChama);
+            }
+        });
+    }
 
     if (imgJogador.complete && imgJogador.naturalWidth !== 0) ctx.drawImage(imgJogador, player.x, player.y, player.size, player.size);
     else { ctx.fillStyle = player.color; ctx.fillRect(player.x, player.y, player.size, player.size); }
+
+    const coqueiroProximo = jogadorPertoDeCoqueiro();
+    if (coqueiroProximo) {
+        const temCoco = coqueiroProximo.cocosDisponiveis > 0;
+        const textoPrompt = temCoco ? "Clique para pegar coco" : "Coqueiro sem cocos";
+        const promptX = coqueiroProximo.x - 12;
+        const promptY = coqueiroProximo.y - 18;
+        ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+        ctx.fillRect(promptX, promptY, 128, 20);
+        ctx.fillStyle = temCoco ? "#d1f5d3" : "#d7ccc8";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(textoPrompt, promptX + 8, promptY + 14);
+    }
 
     ctx.restore(); // Fecha os elementos móveis. Daqui para baixo tudo fica fixo na tela.
 
@@ -720,7 +1075,7 @@ function draw() {
     // 11. INTERFACES HUD FIXAS NO MONITOR E DISPARO DO LOOP PRINCIPAL
     // =========================================================================
     const horaAtual = atualizarRelogio();
-    const placaRelogioX = canvas.width - 170;
+    const placaRelogioX = canvas.width - 270;
     const placaRelogioY = 18;
     ctx.fillStyle = "rgba(7, 18, 34, 0.78)";
     ctx.fillRect(ISCA_UI.x, ISCA_UI.y, ISCA_UI.largura, ISCA_UI.altura);
@@ -752,22 +1107,31 @@ function draw() {
     ctx.strokeStyle = menuDiarioAberto ? "#81ecec" : "#4ecdc4";
     ctx.lineWidth = 2;
     ctx.strokeRect(DIARIO_UI.x, DIARIO_UI.y, DIARIO_UI.largura, DIARIO_UI.altura);
-    ctx.fillStyle = "#e6fffb";
-    ctx.font = "28px sans-serif";
+    ctx.fillStyle = "#fff6d6";
+    ctx.font = "27px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("🐟", DIARIO_UI.x + DIARIO_UI.largura / 2, DIARIO_UI.y + 35);
+    ctx.fillText("🏆", DIARIO_UI.x + DIARIO_UI.largura / 2, DIARIO_UI.y + 35);
     ctx.textAlign = "left";
     ctx.fillStyle = "rgba(7, 18, 34, 0.78)";
-    ctx.fillRect(placaRelogioX, placaRelogioY, 150, 52);
+    ctx.fillRect(placaRelogioX, placaRelogioY, 250, 56);
     ctx.strokeStyle = "#74b9ff";
     ctx.lineWidth = 2;
-    ctx.strokeRect(placaRelogioX, placaRelogioY, 150, 52);
+    ctx.strokeRect(placaRelogioX, placaRelogioY, 250, 56);
     ctx.fillStyle = "#9fd3ff";
     ctx.font = "bold 11px sans-serif";
     ctx.fillText("RELOGIO", placaRelogioX + 14, placaRelogioY + 16);
     ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 24px sans-serif";
-    ctx.fillText(horaAtual, placaRelogioX + 14, placaRelogioY + 40);
+    ctx.font = "bold 28px sans-serif";
+    ctx.fillText(horaAtual, placaRelogioX + 14, placaRelogioY + 44);
+    ctx.fillStyle = "rgba(116, 185, 255, 0.16)";
+    ctx.fillRect(placaRelogioX + 162, placaRelogioY + 9, 74, 36);
+    ctx.strokeStyle = "rgba(116, 185, 255, 0.45)";
+    ctx.strokeRect(placaRelogioX + 162, placaRelogioY + 9, 74, 36);
+    ctx.fillStyle = "#d6ecff";
+    ctx.font = "bold 10px sans-serif";
+    ctx.fillText("DIA", placaRelogioX + 185, placaRelogioY + 21);
+    ctx.font = "bold 18px sans-serif";
+    ctx.fillText(String(diaAtual), placaRelogioX + 190, placaRelogioY + 39);
 
     const barraFomeX = 20;
     const barraFomeY = 20;
@@ -890,7 +1254,10 @@ function gameLoop() {
 }
 
 // Inicializações automáticas de texto
+inicializarGravetos();
+proximoRespawnGraveto = 0;
 atualizarInterfaceInventario();
+atualizarTrofeusUI();
 txtNivel.innerText = nivel;
 txtXP.innerText = xpAtual;
 txtMaxXP.innerText = xpNecessario;
